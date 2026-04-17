@@ -284,9 +284,9 @@ export default function App() {
           {/* Stats mapped to theme style */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-[36px] gap-x-[24px] md:gap-x-[40px] mt-[80px]">
             <StatCard target={4.9} suffix="/5" decimals={1} label="Average Rating" />
-            <StatCard target={101} suffix="+" label="Patient Reviews" />
-            <StatCard target={15} suffix="+" label="Years Experience" />
-            <StatCard target={100} suffix="%" label="Commitment to Care" />
+            <StatCard target={101} suffix="+" delayMs={120} label="Patient Reviews" />
+            <StatCard target={15} suffix="+" delayMs={240} label="Years Experience" />
+            <StatCard target={100} suffix="%" delayMs={360} label="Commitment to Care" />
           </div>
         </div>
       </section>
@@ -497,22 +497,51 @@ function StatCard({
   label,
   suffix = '',
   decimals = 0,
+  delayMs = 0,
 }: {
   target: number;
   label: string;
   suffix?: string;
   decimals?: number;
+  delayMs?: number;
 }) {
+  const statRef = React.useRef<HTMLDivElement | null>(null);
+  const [hasEnteredView, setHasEnteredView] = React.useState(false);
   const [displayValue, setDisplayValue] = React.useState(0);
 
   React.useEffect(() => {
+    if (!statRef.current || hasEnteredView) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setHasEnteredView(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.45 }
+    );
+
+    observer.observe(statRef.current);
+
+    return () => observer.disconnect();
+  }, [hasEnteredView]);
+
+  React.useEffect(() => {
+    if (!hasEnteredView) return;
+
     let animationFrameId = 0;
     let startTime: number | null = null;
     const durationMs = 1400;
 
     const step = (timestamp: number) => {
       if (startTime === null) startTime = timestamp;
-      const elapsed = timestamp - startTime;
+      const elapsed = timestamp - startTime - delayMs;
+      if (elapsed < 0) {
+        animationFrameId = window.requestAnimationFrame(step);
+        return;
+      }
+
       const progress = Math.min(elapsed / durationMs, 1);
       // Ease-out for a smoother finish.
       const easedProgress = 1 - Math.pow(1 - progress, 3);
@@ -526,7 +555,7 @@ function StatCard({
     animationFrameId = window.requestAnimationFrame(step);
 
     return () => window.cancelAnimationFrame(animationFrameId);
-  }, [target]);
+  }, [delayMs, hasEnteredView, target]);
 
   const formattedValue = displayValue.toLocaleString('en-US', {
     minimumFractionDigits: decimals,
@@ -534,7 +563,7 @@ function StatCard({
   });
 
   return (
-    <div className="border-l-[2px] border-brand-accent pl-[18px] text-left min-w-[165px] md:min-w-[200px]">
+    <div ref={statRef} className="border-l-[2px] border-brand-accent pl-[18px] text-left min-w-[165px] md:min-w-[200px]">
       <div className="font-sans text-[44px] md:text-[56px] font-bold text-brand-dark block mb-[6px] leading-[0.95] tracking-[-1px]">
         {formattedValue}
         {suffix}
