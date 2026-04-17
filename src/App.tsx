@@ -282,11 +282,11 @@ export default function App() {
           </div>
 
           {/* Stats mapped to theme style */}
-           <div className="flex flex-wrap gap-[60px] mt-[80px]">
-            <StatCard value="4.9/5" label="Average Rating" />
-            <StatCard value="101+" label="Patient Reviews" />
-            <StatCard value="15+" label="Years Experience" />
-            <StatCard value="100%" label="Commitment to Care" />
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-[36px] gap-x-[24px] md:gap-x-[40px] mt-[80px]">
+            <StatCard target={4.9} suffix="/5" decimals={1} label="Average Rating" />
+            <StatCard target={101} suffix="+" label="Patient Reviews" />
+            <StatCard target={15} suffix="+" label="Years Experience" />
+            <StatCard target={100} suffix="%" label="Commitment to Care" />
           </div>
         </div>
       </section>
@@ -492,11 +492,56 @@ function FeatureItem({ icon, title, desc }: { icon: React.ReactNode, title: stri
   );
 }
 
-function StatCard({ value, label }: { value: string, label: string }) {
+function StatCard({
+  target,
+  label,
+  suffix = '',
+  decimals = 0,
+}: {
+  target: number;
+  label: string;
+  suffix?: string;
+  decimals?: number;
+}) {
+  const [displayValue, setDisplayValue] = React.useState(0);
+
+  React.useEffect(() => {
+    let animationFrameId = 0;
+    let startTime: number | null = null;
+    const durationMs = 1400;
+
+    const step = (timestamp: number) => {
+      if (startTime === null) startTime = timestamp;
+      const elapsed = timestamp - startTime;
+      const progress = Math.min(elapsed / durationMs, 1);
+      // Ease-out for a smoother finish.
+      const easedProgress = 1 - Math.pow(1 - progress, 3);
+      setDisplayValue(target * easedProgress);
+
+      if (progress < 1) {
+        animationFrameId = window.requestAnimationFrame(step);
+      }
+    };
+
+    animationFrameId = window.requestAnimationFrame(step);
+
+    return () => window.cancelAnimationFrame(animationFrameId);
+  }, [target]);
+
+  const formattedValue = displayValue.toLocaleString('en-US', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+
   return (
-    <div className="border-l-[2px] border-brand-accent pl-[15px] text-left">
-      <div className="font-sans text-[26px] md:text-[32px] font-bold text-brand-dark block mb-[4px] leading-[1.1]">{value}</div>
-      <div className="text-[11px] uppercase tracking-[1px] font-[600] text-brand-muted">{label}</div>
+    <div className="border-l-[2px] border-brand-accent pl-[18px] text-left min-w-[165px] md:min-w-[200px]">
+      <div className="font-sans text-[44px] md:text-[56px] font-bold text-brand-dark block mb-[6px] leading-[0.95] tracking-[-1px]">
+        {formattedValue}
+        {suffix}
+      </div>
+      <div className="text-[11px] md:text-[12px] uppercase tracking-[1.2px] font-[700] text-brand-muted">
+        {label}
+      </div>
     </div>
   );
 }
